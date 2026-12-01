@@ -1,4 +1,5 @@
-exports.creteTask = async (req, res) => {
+const User = require("../models/user");
+exports.createTask = async (req, res) => {
   try {
     const { taskName, taskDescription, priority, assignTo } = req.body;
     if (!taskName || !taskDescription || !priority || !assignTo) {
