@@ -5,6 +5,7 @@ const cors = require("cors");
 const authRoutes = require("./routes/auth");
 const taskRoutes = require("./routes/task");
 const userRoutes = require("./routes/user");
+require("dotenv").config();
 data.connect();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -23,6 +24,6 @@ app.get("/", (req, res) => {
   });
 });
 
-app.listen(20000, async () => {
-  console.log("APP is running");
+app.listen(process.env.port, async () => {
+  console.log(`APP is running ${process.env.port}`);
 });
