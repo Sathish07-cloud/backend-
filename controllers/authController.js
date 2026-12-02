@@ -1,4 +1,6 @@
 const User = require("../models/user");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 
 exports.loginFunction = async (req, res) => {
   try {
@@ -16,6 +18,32 @@ exports.loginFunction = async (req, res) => {
         message: "User not found",
       });
     }
+    if ((await bcrypt.compare(password, checkUser.password)) == false) {
+      return res.status(200).json({
+        success: true,
+        message: "Password is wrong",
+      });
+    }
+    const token = jwt.sign({ id: checkUser._id }, process.env.JWT_SECRET, {
+      expiresIn: "1h",
+    });
+    res.cookie("pulseworks_token", token, {
+      httpOnly: true,
+      maxAge: 3600000,
+      secure: false,
+      sameSite: "max",
+    });
+    return res.status(200).json({
+      success: true,
+      message: "User logged in successfully",
+      user: {
+        id: checkUser._id,
+        name: checkUser.name,
+        email: checkUser.email,
+        role: checkUser.role,
+      },
+      token: token,
+    });
   } catch (err) {
     return res.status(404).json({
       success: false,
