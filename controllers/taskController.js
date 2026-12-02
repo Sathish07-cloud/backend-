@@ -42,7 +42,11 @@ exports.createTask = async (req, res) => {
 };
 exports.getTask = async (req, res) => {
   try {
-    const getAllTasks = await Task.find().populate("assignedTo", "name email");
+    let checkUser = req.user.role;
+    let getAllTasks;
+    if (checkUser === "admin") {
+      getAllTasks = await Task.find().populate("assignedTo", "name email");
+    }
     return res.status(200).json({
       success: true,
       data: getAllTasks,

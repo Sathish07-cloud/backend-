@@ -5,10 +5,11 @@ const {
   deleteTask,
   getAllTaskStats,
 } = require("../controllers/taskController");
+const { auth, authAdmin } = require("../middlewares/auth");
 const router = express.Router();
 
-router.post("/createTask", createTask);
-router.get("/getAllTasks", getTask);
-router.delete("/deleteTask", deleteTask);
-router.get("/getAllTaskStats", getAllTaskStats);
+router.post("/createTask", auth, authAdmin, createTask);
+router.get("/getAllTasks", auth, getTask);
+router.delete("/deleteTask", auth, authAdmin, deleteTask);
+router.get("/getAllTaskStats", auth, getAllTaskStats);
 module.exports = router;
