@@ -1,7 +1,6 @@
 const User = require("../models/user");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const cookie = require("cookie-parser");
 exports.loginFunction = async (req, res) => {
   try {
     console.log("=>(HELLO)<=");
@@ -32,7 +31,7 @@ exports.loginFunction = async (req, res) => {
       httpOnly: true,
       maxAge: 3600000,
       secure: false,
-      sameSite: "max",
+      sameSite: "lax",
     });
     return res.status(200).json({
       success: true,
