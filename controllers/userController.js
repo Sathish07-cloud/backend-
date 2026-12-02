@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const bcrypt = require("bcrypt");
 exports.createUser = async (req, res) => {
   try {
     const { email, name, password, status, role } = req.body;
@@ -8,10 +9,11 @@ exports.createUser = async (req, res) => {
         message: "Please provide all the required fields",
       });
     }
+    const hashedPassword = await bcrypt.hash(password, 10);
     const createUser = await User.create({
       email,
       name,
-      password,
+      password: hashedPassword,
       status,
       role,
     });
@@ -21,6 +23,7 @@ exports.createUser = async (req, res) => {
       data: createUser,
     });
   } catch (err) {
+    console.log("Error", err);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
