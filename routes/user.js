@@ -1,11 +1,11 @@
 const express = require("express");
-const router = express.Router();
 const {
   createUser,
   getAllUsers,
   blockUsers,
   deleteUsers,
-} = require("../controllers/authController");
+} = require("../controllers/userController");
+const router = express.Router();
 
 router.post("/createUser", createUser);
 router.get("/getAllUsers", getAllUsers);
