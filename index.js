@@ -4,6 +4,7 @@ const data = require("./db/db");
 const cors = require("cors");
 const authRoutes = require("./routes/auth");
 const taskRoutes = require("./routes/task");
+const userRoutes = require("./routes/user");
 data.connect();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -14,6 +15,7 @@ app.use(
 );
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/task", taskRoutes);
+app.use("/api/v1/user", userRoutes);
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
