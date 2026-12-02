@@ -1,9 +1,10 @@
 const User = require("../models/user");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-
+const cookie = require("cookie-parser");
 exports.loginFunction = async (req, res) => {
   try {
+    console.log("=>(HELLO)<=");
     const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({
