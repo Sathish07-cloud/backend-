@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 exports.auth = async (req, res, next) => {
   try {
+    console.log("=>(HELLO)<=");
     const token = req.cookies.pulseworks_token;
     if (!token) {
       return res.status(401).json({
@@ -26,6 +27,7 @@ exports.auth = async (req, res, next) => {
     req.user = user;
     next();
   } catch (err) {
+    console.log("=>(HELLO)<=",err);
     return res.status(404).json({
       success: false,
       message: err.message,

@@ -51,3 +51,17 @@ exports.loginFunction = async (req, res) => {
     });
   }
 };
+exports.logoutFunction = async (req, res) => {
+  try {
+    res.clearCookie("pulseworks_token");
+    return res.status(200).json({
+      success: true,
+      message: "User logged out successfully",
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
