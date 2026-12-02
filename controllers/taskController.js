@@ -40,3 +40,69 @@ exports.createTask = async (req, res) => {
     });
   }
 };
+exports.getTask = async (req, res) => {
+  try {
+    const getAllTasks = await Task.find().populate("assignedTo", "name email");
+    return res.status(200).json({
+      success: true,
+      data: getAllTasks,
+      message: "Tasks fetched successfully",
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+exports.deleteTask = async (req, res) => {
+  try {
+    console.log("Check function");
+    const { id } = req.body;
+
+    const deleteTask = await Task.findByIdAndDelete(id);
+    if (!deleteTask) {
+      return res.status(404).json({
+        success: false,
+        message: "Task not found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Task deleted successfully",
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+
+exports.getAllTaskStats = async (req, res) => {
+  try {
+    const totalTasks = await Task.countDocuments();
+    const totalPendingTasks = await Task.countDocuments({ status: "pending" });
+    const totalInProgressTasks = await Task.countDocuments({
+      status: "in-progress",
+    });
+    const totalCompletedTasks = await Task.countDocuments({
+      status: "completed",
+    });
+    return res.status(200).json({
+      success: true,
+      data: {
+        totalTasks,
+        totalPendingTasks,
+        totalInProgressTasks,
+        totalCompletedTasks,
+      },
+      message: "Task stats fetched successfully",
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
