@@ -70,12 +70,16 @@ exports.getTask = async (req, res) => {
     });
   }
 };
+//only that admins task he will be able to delete
 exports.deleteTask = async (req, res) => {
   try {
     console.log("Check function");
     const { id } = req.body;
 
-    const deleteTask = await Task.findByIdAndDelete(id);
+    const deleteTask = await Task.findByIdAndDelete({
+      _id: id,
+      assignedBy: req.user._id,
+    });
     if (!deleteTask) {
       return res.status(404).json({
         success: false,
@@ -96,14 +100,35 @@ exports.deleteTask = async (req, res) => {
 
 exports.getAllTaskStats = async (req, res) => {
   try {
-    const totalTasks = await Task.countDocuments();
-    const totalPendingTasks = await Task.countDocuments({ status: "pending" });
-    const totalInProgressTasks = await Task.countDocuments({
-      status: "in-progress",
-    });
-    const totalCompletedTasks = await Task.countDocuments({
-      status: "completed",
-    });
+    let totalTasks;
+    let totalPendingTasks;
+    let totalInProgressTasks;
+    let totalCompletedTasks;
+    if (req.user.id === "admin") {
+      [
+        totalTasks,
+        totalPendingTasks,
+        totalInProgressTasks,
+        totalCompletedTasks,
+      ] = await Promise.all([
+        Task.countDocuments({ assignedBy: req.user.id }),
+        Task.countDocuments({ assignedBy: req.user.id, status: "pending" }),
+        Task.countDocuments({ assignedBy: req.user.id, status: "in-progress" }),
+        Task.countDocuments({ assignedBy: req.user.id, status: "completed" }),
+      ]);
+    } else {
+      [
+        totalTasks,
+        totalPendingTasks,
+        totalInProgressTasks,
+        totalCompletedTasks,
+      ] = await Promise.all([
+        Task.countDocuments({ assignedTo: req.user.id }),
+        Task.countDocuments({ assignedTo: req.user.id, status: "pending" }),
+        Task.countDocuments({ assignedTo: req.user.id, status: "in-progress" }),
+        Task.countDocuments({ assignedTo: req.user.id, status: "completed" }),
+      ]);
+    }
     return res.status(200).json({
       success: true,
       data: {
