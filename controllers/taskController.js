@@ -146,3 +146,52 @@ exports.getAllTaskStats = async (req, res) => {
     });
   }
 };
+
+exports.getRecentTasks = async (req, res) => {
+  try {
+    const userDetails = req.user;
+    let tasks;
+    if (userDetails.role === "admin") {
+      tasks = await Task.find({ assignedBy: userDetails._id })
+        .populate("assignedTo", "name email")
+        .sort({ createdAt: -1 })
+        .limit(5);
+    } else {
+      tasks = await Task.find({ assignedTo: userDetails._id })
+        .sort({ createdAt: -1 })
+        .limit(5);
+    }
+    return res.status(200).json({
+      success: true,
+      data: tasks,
+      message: "Recent tasks fetched successfully",
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+
+exports.filterTasksByStatus = async (req, res) => {
+  try {
+    const { status } = req.params;
+    const user = user.req;
+    let tasks;
+    if (user.role === "admin") {
+      tasks = await Task.find({ assignedBy: user._id, status: status });
+    } else {
+      tasks = await Task.find({ assignedTo: user._id, status: status });
+    }
+    return res.status(200).json({
+      success: true,
+      data: tasks,
+    });
+  } catch (err) {
+    return res.status(404).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
