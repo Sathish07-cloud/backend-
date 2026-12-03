@@ -2,6 +2,7 @@ const User = require("../models/user");
 const Task = require("../models/tasks");
 exports.createTask = async (req, res) => {
   try {
+    let checkUserDetails = req.user;
     const { taskName, taskDescription, priority, assignTo } = req.body;
     if (!taskName || !taskDescription || !priority || !assignTo) {
       return res.status(400).json({
@@ -27,6 +28,7 @@ exports.createTask = async (req, res) => {
       description: taskDescription,
       priority: priority,
       assignedTo: assignTo,
+      assignedBy: checkUserDetails._id,
     });
     return res.status(200).json({
       success: true,
@@ -46,7 +48,10 @@ exports.getTask = async (req, res) => {
     console.log("Check entry");
     let getAllTasks;
     if (checkUser === "admin") {
-      getAllTasks = await Task.find().populate("assignedTo", "name email");
+      getAllTasks = await Task.find({ assignedBy: req.user._id }).populate(
+        "assignedTo",
+        "name email",
+      );
     } else {
       getAllTasks = await Task.find({ assignedTo: req.user.id }).populate(
         "assignedTo",
