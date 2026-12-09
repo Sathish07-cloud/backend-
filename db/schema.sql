@@ -28,3 +28,14 @@ create index if not exists idx_tasks_assigned_to on public.tasks(assigned_to);
 create index if not exists idx_tasks_assigned_by on public.tasks(assigned_by);
 create index if not exists idx_tasks_status on public.tasks(status);
 create index if not exists idx_tasks_created_at on public.tasks(created_at desc);
+
+-- Seed default admin user (compatible with Node bcrypt.compare)
+insert into public.users (email, name, password, role, status)
+values (
+  'admin@example.com',
+  'Admin',
+  crypt('ChangeThisPassword123', gen_salt('bf', 10)),
+  'admin',
+  true
+)
+on conflict (email) do nothing;
