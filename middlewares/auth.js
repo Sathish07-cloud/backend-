@@ -17,7 +17,7 @@ exports.auth = async (req, res, next) => {
         message: "Unauthorized access",
       });
     }
-    const user = await User.findById(p.id).select("-password");
+    const user = await User.findById(p.id, { excludePassword: true });
     if (!user) {
       return res.status(401).json({
         success: false,

@@ -1,6 +1,17 @@
 const User = require("../models/user");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+
+function getCookieOptions() {
+  const isProd =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+  };
+}
 exports.loginFunction = async (req, res) => {
   try {
     console.log("=>(HELLO)<=");
@@ -18,20 +29,18 @@ exports.loginFunction = async (req, res) => {
         message: "User not found",
       });
     }
-    if ((await bcrypt.compare(password, checkUser.password)) == false) {
-      return res.status(200).json({
-        success: true,
-        message: "Password is wrong",
+    if (!(await bcrypt.compare(password, checkUser.password))) {
+      return res.status(401).json({
+        success: false,
+        message: "Password is incorrect",
       });
     }
     const token = jwt.sign({ id: checkUser._id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
     });
     res.cookie("pulseworks_token", token, {
-      httpOnly: true,
+      ...getCookieOptions(),
       maxAge: 3600000,
-      secure: false,
-      sameSite: "lax",
     });
     return res.status(200).json({
       success: true,
@@ -53,7 +62,7 @@ exports.loginFunction = async (req, res) => {
 };
 exports.logoutFunction = async (req, res) => {
   try {
-    res.clearCookie("pulseworks_token");
+    res.clearCookie("pulseworks_token", getCookieOptions());
     return res.status(200).json({
       success: true,
       message: "User logged out successfully",

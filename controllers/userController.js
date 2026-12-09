@@ -47,15 +47,15 @@ exports.getAllUsers = async (req, res) => {
 };
 exports.blockUsers = async (req, res) => {
   try {
-    const { userId } = req.body;
-    if (!userId) {
+    const { userId, id } = req.body;
+    const targetId = userId || id;
+    if (!targetId) {
       return res.status(400).json({
         success: false,
         message: "Please provide userId",
       });
     }
-    console.log("First place");
-    const checkUser = await User.findById(userId);
+    const checkUser = await User.findById(targetId);
 
     if (!checkUser) {
       return res.status(404).json({
@@ -64,11 +64,7 @@ exports.blockUsers = async (req, res) => {
       });
     }
 
-    const updateUser = await User.findByIdAndUpdate(
-      userId,
-      { status: !checkUser.status },
-      { new: true },
-    );
+    await User.findByIdAndUpdate(targetId, { status: !checkUser.status });
     return res.status(200).json({
       success: true,
       message: "User updated successfully",
@@ -84,7 +80,7 @@ exports.blockUsers = async (req, res) => {
 exports.deleteUsers = async (req, res) => {
   try {
     const { id } = req.body;
-    const deleteUser = await User.findOneAndDelete(id);
+    await User.findByIdAndDelete(id);
     return res.status(200).json({
       success: true,
       message: "User is deleted",
@@ -94,6 +90,61 @@ exports.deleteUsers = async (req, res) => {
       success: false,
       message: "Internal server error",
       error: err,
+    });
+  }
+};
+
+exports.updateProfile = async (req, res) => {
+  try {
+    const { name, email } = req.body;
+
+    if (!name || !name.trim() || !email || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Name and email are required",
+      });
+    }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const existingUser = await User.findOne({
+      email: cleanEmail,
+      excludeId: req.user._id,
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "This email is already registered",
+      });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        name: cleanName,
+        email: cleanEmail,
+      },
+      { excludePassword: true },
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      data: updatedUser,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: err.message,
     });
   }
 };
