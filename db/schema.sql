@@ -29,6 +29,10 @@ create index if not exists idx_tasks_assigned_by on public.tasks(assigned_by);
 create index if not exists idx_tasks_status on public.tasks(status);
 create index if not exists idx_tasks_created_at on public.tasks(created_at desc);
 
+grant usage on schema public to service_role;
+grant all privileges on table public.users to service_role;
+grant all privileges on table public.tasks to service_role;
+
 -- Seed default admin user (compatible with Node bcrypt.compare)
 insert into public.users (email, name, password, role, status)
 values (
