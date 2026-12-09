@@ -54,7 +54,7 @@ exports.loginFunction = async (req, res) => {
       token: token,
     });
   } catch (err) {
-    return res.status(404).json({
+    return res.status(500).json({
       success: false,
       message: err.message,
     });
@@ -68,7 +68,7 @@ exports.logoutFunction = async (req, res) => {
       message: "User logged out successfully",
     });
   } catch (err) {
-    return res.status(404).json({
+    return res.status(500).json({
       success: false,
       message: err.message,
     });
