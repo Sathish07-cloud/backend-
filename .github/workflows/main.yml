@@ -1,0 +1,182 @@
+name: CI/CD Pipeline (Jest + Snyk + Docker + Vercel)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend-test:
+    name: Backend Jest Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run Jest unit & API tests
+        working-directory: backend
+        run: npm test -- --ci --coverage
+
+  frontend-build:
+    name: Frontend Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:5000/api/v1' }}
+        run: npm run build
+
+  snyk-security:
+    name: Snyk Security Scan
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies for Snyk scan
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
+
+      - name: Run Snyk scan on Backend
+        if: ${{ env.SNYK_TOKEN != '' }}
+        uses: snyk/actions/node@master
+        with:
+          command: test
+          args: --file=backend/package.json --severity-threshold=high --sarif-file-output=snyk-backend.sarif
+
+      - name: Run Snyk scan on Frontend
+        if: ${{ env.SNYK_TOKEN != '' }}
+        uses: snyk/actions/node@master
+        with:
+          command: test
+          args: --file=frontend/package.json --severity-threshold=high --sarif-file-output=snyk-frontend.sarif
+
+      - name: Monitor dependencies in Snyk Dashboard
+        if: ${{ env.SNYK_TOKEN != '' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        with:
+          command: monitor
+          args: --all-projects --detection-depth=2
+
+      - name: Upload Backend Snyk SARIF to GitHub Security
+        if: ${{ always() && env.SNYK_TOKEN != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: snyk-backend.sarif
+          category: snyk-backend
+
+      - name: Upload Frontend Snyk SARIF to GitHub Security
+        if: ${{ always() && env.SNYK_TOKEN != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: snyk-frontend.sarif
+          category: snyk-frontend
+
+      - name: Run npm audit fallback (when SNYK_TOKEN is not set)
+        if: ${{ env.SNYK_TOKEN == '' }}
+        run: |
+          npm --prefix backend audit --audit-level=high || true
+          npm --prefix frontend audit --audit-level=high || true
+
+  docker-build:
+    name: Docker Compose Build & Snyk Container Scan
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-build]
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Snyk Container scan (Backend image)
+        if: ${{ env.SNYK_TOKEN != '' }}
+        uses: snyk/actions/docker@master
+        continue-on-error: true
+        with:
+          image: pulsework-backend:latest
+          args: --file=backend/Dockerfile --severity-threshold=high
+
+      - name: Snyk Container scan (Frontend image)
+        if: ${{ env.SNYK_TOKEN != '' }}
+        uses: snyk/actions/docker@master
+        continue-on-error: true
+        with:
+          image: pulsework-frontend:latest
+          args: --file=frontend/Dockerfile --severity-threshold=high
+
+  deploy-vercel:
+    name: Deploy to Vercel
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-build, snyk-security]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_BACKEND_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
+      VERCEL_FRONTEND_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Backend to Vercel
+        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_BACKEND_PROJECT_ID != '' }}
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
+        run: |
+          npm i -g vercel
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd=backend
+          vercel build --prod --token="$VERCEL_TOKEN" --cwd=backend
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd=backend
+
+      - name: Deploy Frontend to Vercel
+        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_FRONTEND_PROJECT_ID != '' }}
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
+        run: |
+          npm i -g vercel
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd=frontend
+          vercel build --prod --token="$VERCEL_TOKEN" --cwd=frontend
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd=frontend
